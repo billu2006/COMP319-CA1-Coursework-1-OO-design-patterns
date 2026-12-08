@@ -1,13 +1,18 @@
 package messaging;
 
+// Data class: a name plus references to already-validated contact details.
+// Any contact detail may be null, meaning the user did not supply it.
 public class User {
 
-    private String name;
-    private PhoneNumber phone;
-    private EmailAddress email;
-    private PostalAddress address;
+    private final String name;
+    private final PhoneNumber phone;
+    private final EmailAddress email;
+    private final PostalAddress address;
 
     public User(String name, PhoneNumber phone, EmailAddress email, PostalAddress address) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("User name is missing");
+        }
         this.name = name;
         this.phone = phone;
         this.email = email;
@@ -28,5 +33,21 @@ public class User {
 
     public PostalAddress getAddress() {
         return address;
+    }
+
+    public boolean hasPhone() {
+        return phone != null;
+    }
+
+    public boolean hasEmail() {
+        return email != null;
+    }
+
+    public boolean hasAddress() {
+        return address != null;
+    }
+
+    public boolean hasAnyContact() {
+        return hasPhone() || hasEmail() || hasAddress();
     }
 }

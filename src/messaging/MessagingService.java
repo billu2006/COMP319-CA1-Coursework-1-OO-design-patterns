@@ -1,5 +1,7 @@
 package messaging;
 
+// Facade: the single public entry point. Checks the inputs, then delegates to the
+// factory (to build the chain) and the chain (to deliver the message).
 public class MessagingService {
 
     private final ChainFactory chainFactory;
@@ -8,7 +10,8 @@ public class MessagingService {
         this(new ChainFactory());
     }
 
-    public MessagingService(ChainFactory chainFactory) {
+    // package-private so outsiders can't inject their own factory
+    MessagingService(ChainFactory chainFactory) {
         this.chainFactory = chainFactory;
     }
 
@@ -24,6 +27,10 @@ public class MessagingService {
         }
         if (message.getUrgency() == null) {
             return new Response(ResponseCode.INVALID_INPUT, "Message has no urgency", 0);
+        }
+
+        if (!user.hasAnyContact()) {
+            return new Response(ResponseCode.NO_VALID_CONTACT, "User has no contact details", 0);
         }
 
         MessageHandler chain = chainFactory.createChain(message.getUrgency());

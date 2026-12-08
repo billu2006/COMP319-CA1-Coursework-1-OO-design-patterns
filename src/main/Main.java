@@ -9,15 +9,16 @@ import messaging.Response;
 import messaging.Urgency;
 import messaging.User;
 
+// Test harness: exercises every feature through the MessagingService facade only.
 public class Main {
 
-    private static final int REPEAT_COUNT = 5; //the amount of times that Test 9 resends the same message
+    private static final int REPEAT_COUNT = 5; // how many times the repeated-send test resends the same message
 
     private static final MessagingService service = new MessagingService(); // only route to the messaging system
     private static int testNumber = 0; // lets tests name themselves
 
     public static void main(String[] args) {
-        // test data with all feilds filled out correctly, test data was built using Claude.
+        // test data with all fields filled out correctly (test data was built using Claude)
         User valid = new User("Alice Smith",
                 new PhoneNumber("07700900123"),
                 new EmailAddress("alice@example.com"),
@@ -27,7 +28,7 @@ public class Main {
         Message normal = new Message("Your order has shipped", Urgency.NORMAL);
         Message low = new Message("Monthly newsletter", Urgency.LOW);
 
-        //user is sent 3 messages
+        // one message of each urgency to a fully valid user
         heading("valid user, URGENT message");
         send(valid, urgent);
 
@@ -37,9 +38,8 @@ public class Main {
         heading("valid user, LOW message");
         send(valid, low);
 
+        // validation: each test builds a user with one bad detail, which is rejected with an exception
         heading("invalid email");
-
-        //validation, each test builds a user with one bad detail and throws an error
         try {
             User user = new User("Bob Jones", null, new EmailAddress("bob.at.example"), null);
             send(user, normal);
@@ -64,7 +64,7 @@ public class Main {
             System.out.println("Rejected: " + e.getMessage());
         }
 
-        // null is allowed but invalid details are rejected
+        // missing (null) details are allowed; the chain skips the providers that need them
         heading("missing phone, URGENT message");
         User noPhone = new User("Eve Green", null,
                 new EmailAddress("eve@example.com"),
@@ -76,14 +76,14 @@ public class Main {
                 new PostalAddress("4 Church Street", "Liverpool", "L1 3AY"));
         send(postOnly, normal);
 
-        //repeated sends
+        // repeated sends
         heading("same message sent " + REPEAT_COUNT + " times (shows fall-through on random failures)");
         for (int i = 1; i <= REPEAT_COUNT; i++) {
             System.out.print("Attempt " + i + ": ");
             send(valid, normal);
         }
 
-        heading("no contact details at all (every provider fails or can't apply)");
+        heading("no contact details at all");
         User noContact = new User("Grace Lee", null, null, null);
         send(noContact, urgent);
 
@@ -96,6 +96,7 @@ public class Main {
         heading("empty message text");
         send(valid, new Message("   ", Urgency.NORMAL));
     }
+
     // helper methods
     private static void heading(String title) {
         testNumber++;
@@ -105,7 +106,6 @@ public class Main {
 
     private static void send(User user, Message message) {
         Response response = service.send(user, message);
-        System.out.printf("%s | %s | cost: %.2f%n",
-                response.getCode(), response.getText(), response.getCost());
+        System.out.println(response); // code | text | cost
     }
 }

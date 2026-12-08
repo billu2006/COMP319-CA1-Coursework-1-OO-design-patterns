@@ -1,9 +1,10 @@
 package messaging;
 
+// Data class: the text and urgency of one message.
 public class Message {
 
-    private String text;
-    private Urgency urgency;
+    private final String text;
+    private final Urgency urgency;
 
     public Message(String text, Urgency urgency) {
         this.text = text;
