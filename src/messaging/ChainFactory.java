@@ -1,10 +1,10 @@
 package messaging;
 
-// Factory: builds and connects the right chain of providers for a message.
-// The only class that knows which providers are used for which urgency, and in what order.
+//builds and connects the right chain of providers for a message.
+//this is the only class that knows which providers are used for which urgency and in what order
 class ChainFactory {
 
-    // returns the first link of the chain for this urgency
+    //returns the first link of the chain for this urgency
     MessageHandler createChain(Urgency urgency) {
         switch (urgency) {
             case URGENT:
@@ -18,21 +18,22 @@ class ChainFactory {
         }
     }
 
-    // fastest first: CSoft SMS -> TextFast SMS -> QuickMail
+    //we always want the fastest
+    //the order goes: CSoft SMS -> TextFast SMS -> QuickMail
     private MessageHandler buildUrgentChain() {
         MessageHandler first = new CSoftSmsProvider();
         first.setNext(new TextFastSmsProvider()).setNext(new QuickMailProvider());
         return first;
     }
 
-    // QuickMail -> BulkSend Email -> TextFast SMS
+    //order goes: QuickMail -> BulkSend Email -> TextFast SMS
     private MessageHandler buildNormalChain() {
         MessageHandler first = new QuickMailProvider();
         first.setNext(new BulkSendEmailProvider()).setNext(new TextFastSmsProvider());
         return first;
     }
 
-    // cheapest first: BulkSend Email -> Royal Post
+    //here we want the cheapest first: BulkSend Email -> Royal Post
     private MessageHandler buildLowChain() {
         MessageHandler first = new BulkSendEmailProvider();
         first.setNext(new RoyalPostProvider());

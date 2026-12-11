@@ -10,7 +10,6 @@ public class MessagingService {
         this(new ChainFactory());
     }
 
-    // package-private so outsiders can't inject their own factory
     MessagingService(ChainFactory chainFactory) {
         this.chainFactory = chainFactory;
     }

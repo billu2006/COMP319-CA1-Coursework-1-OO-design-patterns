@@ -1,6 +1,6 @@
 package messaging;
 
-// Data class: the text and urgency of one message.
+//the text and urgency of one message.
 public class Message {
 
     private final String text;

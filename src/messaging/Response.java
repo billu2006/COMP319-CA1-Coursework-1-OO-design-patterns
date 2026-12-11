@@ -1,6 +1,6 @@
 package messaging;
 
-// Data class: the outcome of one send (result code, readable text, cost in pence).
+//the outcome of one send (result code, readable text, cost in pence).
 public class Response {
 
     private final ResponseCode code;

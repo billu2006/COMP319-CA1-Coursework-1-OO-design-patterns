@@ -9,80 +9,70 @@ Build and run (from the project root):
 Source files
 ------------
 
-src/main/Main.java - test harness; runs every test through the facade and prints each response - Facade (client side: uses only MessagingService and the public data classes)
+src/main/Main.java - test harness; runs every test through the facade and prints each response - the facade uses only MessagingService and the public data classes
 
-src/messaging/MessagingService.java - the single public entry point; checks the inputs, then delegates to the factory and the chain - Facade
+src/messaging/MessagingService.java - the single public entry point that checks the inputs, then delegates to the factory and the chain
 
 src/messaging/ChainFactory.java - builds and connects the right chain of providers for a message's urgency; the only place with urgency branching - Factory, Single Responsibility
 
-src/messaging/MessageHandler.java - abstract chain link; holds the next link and the shared deliver / fail / pass-on logic in a final handle() method - Chain of Responsibility, Template Method, Open/Closed
+src/messaging/MessageHandler.java - abstract chain link; holds the next link and the shared deliver / fail / pass on logic in a final handle() method
 
-src/messaging/CSoftSmsProvider.java - the CSoft SMS service (10p); sends to the user's phone - concrete chain link, Open/Closed
+src/messaging/CSoftSmsProvider.java - the CSoft SMS service (cost = 10p); sends to the user's phone
 
-src/messaging/TextFastSmsProvider.java - the TextFast SMS service (8p); sends to the user's phone - concrete chain link, Open/Closed
+src/messaging/TextFastSmsProvider.java - the TextFast SMS service (cost = 8p); sends to the user's phone
 
-src/messaging/QuickMailProvider.java - the QuickMail email service (1p); sends to the user's email - concrete chain link, Open/Closed
+src/messaging/QuickMailProvider.java - the QuickMail email service (cost = 1p); sends to the user's email
 
-src/messaging/BulkSendEmailProvider.java - the BulkSend email service (1p); sends to the user's email - concrete chain link, Open/Closed
+src/messaging/BulkSendEmailProvider.java - the BulkSend email service (cost = 1p); sends to the user's email
 
-src/messaging/RoyalPostProvider.java - Royal Post delivery (85p); sends to the user's postal address - concrete chain link, Open/Closed
+src/messaging/RoyalPostProvider.java - Royal Post delivery (cost = 85p); sends to the user's postal address
 
-src/messaging/Message.java - holds the text and urgency of one message - immutable data class, Single Responsibility
+src/messaging/Message.java - holds the text and urgency of one message
 
-src/messaging/Urgency.java - enum of urgency levels: URGENT, NORMAL, LOW - type safety (no magic strings)
+src/messaging/Urgency.java - enum of urgency levels: URGENT, NORMAL, LOW
 
-src/messaging/Response.java - reports the outcome of one send: code, text and cost in pence - immutable data class, Single Responsibility
+src/messaging/Response.java - reports the outcome of one send: code, text and cost in pence
 
-src/messaging/ResponseCode.java - enum of possible outcomes: OK, ALL_PROVIDERS_FAILED, NO_VALID_CONTACT, INVALID_INPUT - type safety
+src/messaging/ResponseCode.java - enum of possible outcomes: OK, ALL_PROVIDERS_FAILED, NO_VALID_CONTACT, INVALID_INPUT
 
-src/messaging/User.java - holds a name and references to validated contact details; answers hasPhone / hasEmail / hasAddress - encapsulation, Single Responsibility
+src/messaging/User.java - holds a name and references to validated contact details; answers hasPhone / hasEmail / hasAddress
 
-src/messaging/ContactDetail.java - interface shared by all contact details (getDisplayValue) so a provider can print any of them the same way - programming to an interface
+src/messaging/ContactDetail.java - interface shared by all contact details (getDisplayValue) so a provider can print any of them the same way
 
-src/messaging/PhoneNumber.java - holds and validates a phone number - self-validating value object, Single Responsibility
+src/messaging/PhoneNumber.java - holds and validates a phone number
 
-src/messaging/EmailAddress.java - holds and validates an email address - self-validating value object, Single Responsibility
+src/messaging/EmailAddress.java - holds and validates an email address
 
-src/messaging/PostalAddress.java - holds and validates a postal address (street, town, UK postcode) - self-validating value object, Single Responsibility
+src/messaging/PostalAddress.java - holds and validates a postal address (street, town, UK postcode)
 
 
 Design decisions
 ----------------
 
-Chains (built only in ChainFactory):
-  URGENT: CSoft SMS -> TextFast SMS -> QuickMail
-  NORMAL: QuickMail -> BulkSend Email -> TextFast SMS
-  LOW:    BulkSend Email -> Royal Post
-A provider never knows which provider follows it; the factory connects the links with setNext().
-A new chain is built for each send, so no state is shared between messages.
+Chains (built only in ChainFactory, a new one for each send):
+URGENT: CSoft SMS -> TextFast SMS -> QuickMail
+NORMAL: QuickMail -> BulkSend Email -> TextFast SMS
+LOW:    BulkSend Email -> Royal Post
 
-Adding a provider: write one new subclass of MessageHandler (name, cost, failure rate, and which
-contact detail it needs) and add it to a chain in ChainFactory. No other class changes.
+Visibility: only MessagingService and the data classes are public, so outside code must use the facade.
 
-Visibility: only MessagingService and the data classes (User, Message, Response, the enums and the
-contact details) are public. ChainFactory, MessageHandler and the providers are package-private, so
-code outside the messaging package can only go through the facade.
+Validation: PhoneNumber, EmailAddress, PostalAddress and User throw IllegalArgumentException in their constructors, so an invalid object can never exist. A missing contact detail is passed as null.
+Phone: 0 then 10 digits (UK), or + then 7 to 15 digits (international); spaces ignored
+Email: name@domain.tld
+Postcode: UK format, e.g. L69 3BX
 
-Validation in constructors: PhoneNumber, EmailAddress, PostalAddress and User throw
-IllegalArgumentException when given bad data, so an invalid object can never exist and the
-providers do not need to re-check anything. A contact detail the user does not have is passed as
-null; null means "not supplied", which is allowed.
-  Phone:    0 followed by 10 digits (UK), or + followed by 7 to 15 digits (international); spaces ignored
-  Email:    name@domain.tld, no spaces, exactly one @
-  Postcode: UK format, e.g. L69 3BX; case-insensitive, space optional
+Failure: each provider fails at random at its own fixed rate. A provider that fails, or that the user has no contact detail for, passes the message to the next link.
 
-Provider failure: each provider has a fixed failure rate and each attempt is a random roll against
-it. A provider that fails, or that needs a contact detail the user does not have, passes the message
-to the next link.
-
-Cost: held as a whole number of pence (int) to avoid floating-point rounding. A response carries
-only the cost of the provider that delivered the message; failed attempts are not charged, and
-every unsuccessful response costs 0p.
+Cost: whole pence (int). A response carries only the cost of the provider that delivered the
+message; an unsuccessful send costs 0p.
 
 Response codes:
-  OK                   - delivered; the text names the provider and the cost is that provider's price
-  ALL_PROVIDERS_FAILED - the message reached the end of its chain: every provider either failed or
-                         needed a contact detail the user does not have
-  NO_VALID_CONTACT     - the user has no contact details at all; caught by the facade before any
-                         chain is built
-  INVALID_INPUT        - the user or message is missing, the text is blank, or the urgency is missing
+  OK - delivered
+  ALL_PROVIDERS_FAILED - no provider in the chain could deliver the message
+  NO_VALID_CONTACT - the user has no contact details at all
+  INVALID_INPUT - the user, message, text or urgency is missing
+
+AI usage declaration (AI Permission Tier 2)
+-------------------------------------------
+Generative AI was used to help organise my thoughts and notes: understanding the brief, discussing the class design and responsibilities, design test data, explaining patterns and Java conventions, explaining errors while debugging, gave the template to write manifest.txt. 
+All code in this submission was written by me.

@@ -1,7 +1,6 @@
 package messaging;
 
-// Data class: a name plus references to already-validated contact details.
-// Any contact detail may be null, meaning the user did not supply it.
+//a name plus references to already-validated contact details. any contact detail may be null meaning that the user did not supply it.
 public class User {
 
     private final String name;

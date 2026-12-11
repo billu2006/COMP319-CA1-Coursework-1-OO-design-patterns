@@ -1,9 +1,9 @@
 package messaging;
 
-// Value object: a postal address that validates itself on construction.
+//a postal address that validates itself on construction.
 public class PostalAddress implements ContactDetail {
 
-    // UK postcode: outward code (e.g. L69, SW1A), optional space, inward code (e.g. 3BX)
+    // UK postcode (e.g. M22, WA14), optional space, inward code (e.g. 3BX)
     private static final String POSTCODE_FORMAT = "[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}";
 
     private final String street;
@@ -12,13 +12,13 @@ public class PostalAddress implements ContactDetail {
 
     public PostalAddress(String street, String town, String postcode) {
         if (street == null || street.isBlank()) {
-            throw new IllegalArgumentException("Street is missing");
+            throw new IllegalArgumentException("street is missing");
         }
         if (town == null || town.isBlank()) {
-            throw new IllegalArgumentException("Town is missing");
+            throw new IllegalArgumentException("town is missing");
         }
         if (!isValidPostcode(postcode)) {
-            throw new IllegalArgumentException("Invalid postcode: " + postcode);
+            throw new IllegalArgumentException("invalid postcode: " + postcode);
         }
         this.street = street;
         this.town = town;

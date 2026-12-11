@@ -5,6 +5,7 @@ class QuickMailProvider extends MessageHandler {
 
     private static final String NAME = "QuickMail";
     private static final int COST_PENCE = 1;
+    //no message is actually sent so failure is simulated with the constant FAILURE_RATE. this is the chance that one attempt fails, which makes the message fall through to the next provider.
     private static final double FAILURE_RATE = 0.3;
 
     QuickMailProvider() {
